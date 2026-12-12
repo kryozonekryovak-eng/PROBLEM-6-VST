@@ -1,3 +1,4 @@
+#include "ui/skin-diamond-look.h"
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PROPHET 67) */
 #include "Look.h"
