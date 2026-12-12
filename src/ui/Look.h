@@ -21,6 +21,8 @@ enum class Face { label, title, logo, mono };
 
 /* the editors' fonts and images: they live while an editor is open (a SharedResourcePointer in each) and go when the
  * last one closes, on the message thread (see Look.cpp) */
+enum LookType { OG, LCD, DIAMOND };
+LookType lookType = OG;
 struct UiResources
 {
     UiResources() = default;
