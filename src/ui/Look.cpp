@@ -114,6 +114,10 @@ static void lcdKnob(juce::Graphics &g, juce::Rectangle<float> k, float pos, floa
 }
 
 void Look::drawRotarySlider(juce::Graphics &g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider &s)
+if (lookType == DIAMOND) {
+    drawDiamondKnob(g, x, y, w, h, pos, a0, a1, slider);
+    return;
+}
 {
     if (lcd::active) {
         lcdKnob(g, juce::Rectangle<float>((float)x, (float)y, (float)w, (float)h), pos, a0, a1, (bool)s.getProperties()["bipolar"]);
