@@ -1,76 +1,149 @@
-/* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 swtdr34mz (PROPHET 67) */
-/* The drawn look (the MPC skin's; the desktop panel renders its knobs and buttons instead, with amber frames and metal
- * cheeks: rendered below): a charcoal panel with white legends and white section frames (the name set in the frame's
- * top line), black knurled knobs with a white line, small dark buttons that light red, round red LEDs, red
- * seven-segment displays, walnut end cheeks, light grey program buttons and an ivory keyboard. The fonts are embedded
- * (Fira Sans, Anonymous Pro: SIL OFL, fonts/). */
-#pragma once
-#include <juce_audio_utils/juce_audio_utils.h>
+/*
+ * Diamond Skin — dark green / orange / neon pink diamond knobs
+ * Add this to src/ui/Look.h in the PROBLEM-6-VST repo
+ */
 
-namespace p67
+#pragma once
+#include <juce_gui_extra/juce_gui_extra.h>
+
+// ============================================================================
+// Diamond skin colour palette
+// ============================================================================
+namespace p67::diamond
 {
-namespace col
-{
-const juce::Colour panelTop{0xff252629}, panelBottom{0xff1c1d1f}, frame{0xffd8d7d2}, legend{0xfff1f0ea},
-    dim{0xffa9a9a4}, redLed{0xffff2d1c}, ledOff{0xff4a1612}, segOn{0xffff2a18}, segOff{0xff3a0d0a},
-    buttonTop{0xff2a2b2e}, buttonBottom{0xff121315}, progButton{0xffc3c3be}, accent{0xffd49a3c};
+    const juce::Colour panelTop{0xff05140d};      // deep dark green panel
+    const juce::Colour panelBottom{0xff020a07};   // darker bottom
+    const juce::Colour panelFace{0xff0a1c15};     // panel face with diamond texture
+    const juce::Colour frame{0xff3d6b52};         // section frame dark green
+    const juce::Colour frameBright{0xff5a8a6d};   // lighter frame highlight
+    const juce::Colour legend{0xffe0f5ea};        // off-white text
+    const juce::Colour dim{0xff7aa590};           // muted green-grey
+    const juce::Colour orange{0xffff8f2a};        // bright orange
+    const juce::Colour orangeHot{0xffff5a00};     // hotter orange
+    const juce::Colour pink{0xffff007f};          // neon pink
+    const juce::Colour pinkHot{0xffff66cc};       // brighter pink
+    const juce::Colour purple{0xffbf00ff};        // glowing purple
+    const juce::Colour purpleHot{0xffdf80ff};     // lighter purple glow
+    const juce::Colour redLed{0xffff2d1c};
+    const juce::Colour ledOff{0xff4a1612};
+    const juce::Colour segOn{0xffff5a00};
+    const juce::Colour segOff{0xff1a2a20};
+    const juce::Colour buttonTop{0xff1d3d2c};
+    const juce::Colour buttonBottom{0xff0a1f15};
+    const juce::Colour progButton{0xffb8ac98};
+    const juce::Colour accent{0xffffb35c};
 }
 
-enum class Face { label, title, logo, mono };
+// ============================================================================
+// Diamond skin Look extension
+// Add this enum to the existing p67::Look struct:
+// enum LookType { OG, LCD, DIAMOND };
+// ============================================================================
 
-/* the editors' fonts and images: they live while an editor is open (a SharedResourcePointer in each) and go when the
- * last one closes, on the message thread (see Look.cpp) */
-struct UiResources
+// Diamond skin: drawRotarySlider override for pink diamond knobs
+inline void drawDiamondKnob(juce::Graphics& g, int x, int y, int w, int h,
+                            float pos, float a0, float a1, juce::Slider& slider)
 {
-    UiResources() = default;
-    ~UiResources();
-};
-juce::Font font(Face f, float height);
+    using namespace juce;
+    using namespace p67::diamond;
 
-class Look : public juce::LookAndFeel_V4
+    auto r = Rectangle<float>((float)x, (float)y, (float)w, (float)h).toFloat().reduced(4.0f);
+    float cx = r.getCentreX();
+    float cy = r.getCentreY();
+    float radius = jmin(r.getWidth(), r.getHeight()) * 0.42f;
+
+    // Sweep angle: -135 to +135 degrees (matches HTML version)
+    float angle = a0 + (a1 - a0) * pos;
+    float rad = angle * MathConstants<float>::pi / 180.0f;
+
+    // ---- Faceted diamond gem body ----
+    Path diamond;
+    diamond.addCentredArc(cx, cy, radius * 0.92f, radius * 0.92f, 0.0f, 0.0f, MathConstants<float>::twoPi);
+    diamond.closeSubPath();
+
+    // Outer gem glow
+    g.setColour(pink.withAlpha(0.5f));
+    g.fillPath(diamond);
+
+    // Diamond facets (top vertex facing up)
+    Path facets;
+    facets.startNewSubPath(cx, cy - radius * 0.7f);
+    facets.lineTo(cx + radius * 0.5f, cy + radius * 0.3f);
+    facets.lineTo(cx - radius * 0.5f, cy + radius * 0.3f);
+    facets.lineTo(cx, cy - radius * 0.7f);
+    facets.closeSubPath();
+
+    // Bottom facets
+    facets.startNewSubPath(cx, cy + radius * 0.4f);
+    facets.lineTo(cx + radius * 0.7f, cy - radius * 0.2f);
+    facets.lineTo(cx - radius * 0.7f, cy - radius * 0.2f);
+    facets.lineTo(cx, cy + radius * 0.4f);
+    facets.closeSubPath();
+
+    g.setColour(Colour(0xff000000).withAlpha(0.3f));
+    g.strokePath(facets, PathStrokeType(1.5f));
+
+    // Neon pink fill
+    ColourGradient grad(pink, cx, cy - radius * 0.6f, pinkHot, cx, cy + radius * 0.6f);
+    grad.addColour(0.35f, Colour(0xffff3399));
+    grad.addColour(0.65f, Colour(0xff99004d));
+    g.setGradientFill(grad);
+    g.fillPath(diamond);
+
+    // Bright rim
+    g.setColour(Colour(0xffffffff).withAlpha(0.9f));
+    g.strokePath(diamond, PathStrokeType(1.2f));
+
+    // ---- Pointer ----
+    Path pointer;
+    pointer.addRectangle(-2.0f, -16.0f, 4.0f, 16.0f);
+    pointer.applyTransform(AffineTransform::rotation(rad).translated(cx, cy));
+    g.setColour(Colours::white);
+    g.fillPath(pointer);
+    g.setColour(pinkHot);
+    g.drawEllipse(cx - 8.0f, cy - 8.0f, 16.0f, 16.0f, 2.0f);
+}
+
+// ============================================================================
+// Panel face: draw diamond texture backdrop
+// ============================================================================
+inline void drawDiamondPanelFace(juce::Graphics& g, juce::Rectangle<float> r, int dots, int seed = 67)
 {
-public:
-    Look();
-    void drawRotarySlider(juce::Graphics &, int x, int y, int w, int h, float pos, float a0, float a1,
-                          juce::Slider &) override;
-    juce::Typeface::Ptr getTypefaceForFont(const juce::Font &) override;
-    juce::Font getPopupMenuFont() override { return font(Face::label, 15.0f); }
-    void drawPopupMenuBackground(juce::Graphics &, int w, int h) override;
-};
+    using namespace p67::diamond;
+    // Deep dark base
+    g.setColour(panelFace);
+    g.fillAll();
 
-/* the desktop panel (PROBLEM 6's own look): the knobs' and buttons' bodies rendered into the panel's picture (Render.h),
- * the controls drawing only what moves; amber frames, a deep black face. The MPC skin keeps false: the drawn look */
-inline bool rendered = false;
-/* the scale printed round a knob (its square) */
-void drawKnobScale(juce::Graphics &, juce::Rectangle<float> r, float a0, float a1, bool bipolar);
-/* over a rendered button's cap: lit red, pressed, under the mouse */
-void drawButtonLight(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool over);
-/* an end cheek of dark anodised, brushed aluminium (right: the right one) */
-void drawWoodCheek(juce::Graphics &g, juce::Rectangle<float> r, bool right, int seed);
-void drawStepKey(juce::Graphics &g, juce::Rectangle<float> r, juce::Colour base, bool led, bool hasLed, bool down, bool over);
-void drawMetalCheek(juce::Graphics &, juce::Rectangle<float> r, bool right, int seed);
-void drawScrew(juce::Graphics &, juce::Point<float> c, float r);
-void drawLed(juce::Graphics &, juce::Point<float> c, float r, float level);
-/* a small Prophet button: dark, its face lit red when on (light: the grey program buttons) */
-void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool over, bool light = false);
-/* a red seven-segment display: its window, then n characters of text (what seven segments can show) */
-void drawKeycap(juce::Graphics &, juce::Rectangle<float> r, bool led, bool hasLed, bool down, bool over, bool dark = false);
-void drawSegWindow(juce::Graphics &, juce::Rectangle<float> r);
-void drawSegGlass(juce::Graphics &, juce::Rectangle<float> r);   /* (over the digits: the glass's reflections) */
-void drawSegText(juce::Graphics &, juce::Rectangle<float> r, const juce::String &text, int n);
-/* the same with fourteen segments (letters that read) */
-void drawSeg14Text(juce::Graphics &, juce::Rectangle<float> r, const juce::String &text, int n);
-/* a section's white frame with its name set in the top line */
-void drawSection(juce::Graphics &, juce::Rectangle<int> r, const juce::String &title);
-/* the panel's charcoal face, matte (dots specks over the area, the same for the same seed) */
-void drawPanelFace(juce::Graphics &, juce::Rectangle<float> r, int dots, int seed = 67);
-float textWidth(const juce::Font &, const juce::String &);
-/* the maker's tag (res/swtdr34mz-tag.png), in the legends' white, as large as fits r, centred */
-void drawTag(juce::Graphics &, juce::Rectangle<float> r);
-/* the print's size: the desktop panel prints its legends larger than set, readable at the window's usual size (the
- * panel is mostly shown at about 0.8 of its size); the MPC skin's pictures keep 1 */
-inline float printScale = 1.0f;
-void drawLegend(juce::Graphics &, const juce::String &, juce::Rectangle<float>, float size = 10.5f,
-                juce::Justification j = juce::Justification::centred);
-} // namespace p67
+    // Subtle diamond facet overlay (SVG pattern as image would be better,
+    // but here we do a simple geometric overlay)
+    g.setColour(Colour(0xff3d6b52).withAlpha(0.15f));
+    for (int i = 0; i < r.getWidth(); i += 40)
+    {
+        for (int j = 0; j < r.getHeight(); j += 40)
+        {
+            Path facet;
+            facet.addTriangle(r.getX() + i, r.getY() + j,
+                              r.getX() + i + 20, r.getY() + j - 20,
+                              r.getX() + i + 40, r.getY() + j);
+            g.fillPath(facet);
+        }
+    }
+}
+
+// ============================================================================
+// Purple corner LEDs
+// ============================================================================
+inline void drawPurpleCornerLED(juce::Graphics& g, juce::Point<float> c, float r, float level)
+{
+    using namespace p67::diamond;
+    // Outer glow
+    g.setColour(purple.withAlpha(level * 0.4f));
+    g.fillEllipse(c.getX() - r * 3.0f, c.getY() - r * 3.0f, r * 6.0f, r * 6.0f);
+    g.setColour(purpleHot.withAlpha(level * 0.25f));
+    g.fillEllipse(c.getX() - r * 1.8f, c.getY() - r * 1.8f, r * 3.6f, r * 3.6f);
+    // Core LED
+    g.setColour(purple);
+    g.fillEllipse(c.getX() - r, c.getY() - r, r * 2.0f, r * 2.0f);
+    g.setColour(Colours::white.withAlpha(0.6f));
+    g.fillEllipse(c.getX() - r * 0.4f, c.getY() - r * 0.4f, r * 0.8f, r * 0.8f);
+}
